@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moneytrack</title>
+
+<meta name="theme-color" content="#0f172a">
+
+<link rel="manifest" href='data:application/manifest+json,{
+"name":"Moneytrack",
+"short_name":"Moneytrack",
+"display":"standalone",
+"start_url":".",
+"theme_color":"#0f172a",
+"background_color":"#0f172a"
+}'>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial, sans-serif;
+}
+
+body{
+background:#0f172a;
+color:white;
+padding-bottom:120px;
+}
+
+header{
+background:#111827;
+padding:20px;
+position:sticky;
+top:0;
+z-index:999;
+box-shadow:0 4px 10px rgba(0,0,0,0.3);
+}
+
+header h1{
+font-size:26px;
+}
+
+header p{
+opacity:0.7;
+margin-top:5px;
+}
+
+.container{
+padding:15px;
+}
+
+.cards{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+gap:15px;
+margin-top:15px;
+}
+
+.card{
+background:#1e293b;
+padding:18px;
+border-radius:20px;
+}
+
+.card h3{
+font-size:14px;
+opacity:0.8;
+margin-bottom:10px;
+}
+
+.amount{
+font-size:25px;
+font-weight:bold;
+}
+
+.green{
+color:#22c55e;
+}
+
+.red{
+color:#ef4444;
+}
+
+.blue{
+color:#38bdf8;
+}
+
+.section{
+background:#1e293b;
+margin-top:20px;
+padding:18px;
+border-radius:20px;
+}
+
+.section h2{
+margin-bottom:15px;
+}
+
+input, select, textarea{
+width:100%;
+padding:12px;
+margin-top:10px;
+border:none;
+border-radius:12px;
+background:#0f172a;
+color:white;
+}
+
+button{
+width:100%;
+padding:12px;
+margin-top:12px;
+border:none;
+border-radius:12px;
+background:#2563eb;
+color:white;
+font-weight:bold;
+cursor:pointer;
+}
+
+button:hover{
+opacity:0.9;
+}
+
+.accounts{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+gap:15px;
+}
+
+.account{
+background:#0f172a;
+padding:15px;
+border-radius:15px;
+}
+
+.transaction{
+background:#0f172a;
+padding:14px;
+border-radius:14px;
+margin-top:12px;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.badge{
+padding:5px 12px;
+border-radius:30px;
+font-size:12px;
+font-weight:bold;
+}
+
+.income{
+background:#14532d;
+}
+
+.expense{
+background:#7f1d1d;
+}
+
+.transfer{
+background:#1d4ed8;
+}
+
+.category-tag{
+display:inline-block;
+padding:8px 14px;
+background:#334155;
+border-radius:30px;
+margin:5px;
+cursor:pointer;
+}
+
+.chat-box{
+height:250px;
+overflow-y:auto;
+background:#0f172a;
+padding:12px;
+border-radius:12px;
+}
+
+.chat-message{
+background:#1e293b;
+padding:10px;
+margin-top:10px;
+border-radius:12px;
+}
+
+canvas{
+background:white;
+border-radius:20px;
+padding:10px;
+}
+
+footer{
+position:fixed;
+bottom:0;
+left:0;
+right:0;
+background:#111827;
+padding:12px;
+text-align:center;
+font-size:13px;
+}
+
+</style>
+</head>
+<body>
+
+<header>
+<h1>💰 Moneytrack</h1>
+<p>Professional money tracking app</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+
+<div class="card">
+<h3>Total Balance</h3>
+<div class="amount" id="balance">₹0</div>
+</div>
+
+<div class="card">
+<h3>Total Income</h3>
+<div class="amount green" id="incomeTotal">₹0</div>
+</div>
+
+<div class="card">
+<h3>Total Expense</h3>
+<div class="amount red" id="expenseTotal">₹0</div>
+</div>
+
+<div class="card">
+<h3>Budget Left</h3>
+<div class="amount blue" id="budgetLeft">₹0</div>
+</div>
+
+</div>
+
+<div class="section">
+
+<h2>🏦 Accounts</h2>
+
+<div class="accounts">
+
+<div class="account">
+<h3>Main Bank</h3>
+<p id="mainAcc">₹0</p>
+</div>
+
+<div class="account">
+<h3>Savings</h3>
+<p id="saveAcc">₹0</p>
+</div>
+
+<div class="account">
+<h3>Cash Wallet</h3>
+<p id="cashAcc">₹0</p>
+</div>
+
+</div>
+
+</div>
+
+<div class="section">
+
+<h2>📊 Add Budget Category</h2>
+
+<input type="text" id="budgetCategoryName" placeholder="Budget Category Name">
+<input type="number" id="budgetCategoryAmount" placeholder="Budget Amount">
+
+<button onclick="addBudgetCategory()">Add Budget Category</button>
+
+<div id="budgetCategories"></div>
+
+</div>
+
+<div class="section">
+
+<h2>➕ Add Transaction</h2>
+
+<select id="type">
+<option value="income">Income</option>
+<option value="expense">Expense</option>
+<option value="transfer">Transfer</option>
+</select>
+
+<input type="text" id="title" placeholder="Transaction Title">
+
+<input type="number" id="amount" placeholder="Amount">
+
+<select id="fromAccount">
+<option>Main Bank</option>
+<option>Savings</option>
+<option>Cash Wallet</option>
+</select>
+
+<select id="toAccount">
+<option>Main Bank</option>
+<option>Savings</option>
+<option>Cash Wallet</option>
+</select>
+
+<select id="category"></select>
+
+<button onclick="addTransaction()">Save Transaction</button>
+
+</div>
+
+<div class="section">
+
+<h2>🏷 Categories</h2>
+
+<input type="text" id="newCategory" placeholder="Add New Category">
+
+<button onclick="addCategory()">Add Category</button>
+
+<div id="categoriesList"></div>
+
+</div>
+
+<div class="section">
+
+<h2>📈 Expense Pie Chart</h2>
+
+<canvas id="pieChart"></canvas>
+
+</div>
+
+<div class="section">
+
+<h2>🧾 Transaction History</h2>
+
+<div id="history"></div>
+
+</div>
+
+<div class="section">
+
+<h2>💬 Notes / Chat</h2>
+
+<div class="chat-box" id="chatBox"></div>
+
+<textarea id="chatInput" placeholder="Write note or reminder..."></textarea>
+
+<button onclick="sendMessage()">Send</button>
+
+</div>
+
+<div class="section">
+
+<h2>📱 Install App</h2>
+
+<button id="installBtn">Add To Home Screen</button>
+
+</div>
+
+</div>
+
+<footer>
+Created by Nigel
+</footer>
+
+<script>
+
+let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+
+let categories = JSON.parse(localStorage.getItem("categories")) || [
+"Food",
+"Shopping",
+"Bills",
+"Travel",
+"Salary"
+];
+
+let chats = JSON.parse(localStorage.getItem("chats")) || [];
+
+let budgetCategories = JSON.parse(localStorage.getItem("budgetCategories")) || [];
+
+let accounts = JSON.parse(localStorage.getItem("accounts")) || {
+"Main Bank":0,
+"Savings":0,
+"Cash Wallet":0
+};
+
+function saveData(){
+
+localStorage.setItem("transactions",JSON.stringify(transactions));
+localStorage.setItem("categories",JSON.stringify(categories));
+localStorage.setItem("accounts",JSON.stringify(accounts));
+localStorage.setItem("chats",JSON.stringify(chats));
+localStorage.setItem("budgetCategories",JSON.stringify(budgetCategories));
+
+}
+
+function updateCategoryDropdown(){
+
+let categorySelect = document.getElementById("category");
+
+categorySelect.innerHTML = "";
+
+categories.forEach(cat=>{
+
+categorySelect.innerHTML += `
+<option>${cat}</option>
+`;
+
+});
+
+let list = document.getElementById("categoriesList");
+
+list.innerHTML = "";
+
+categories.forEach((cat,index)=>{
+
+list.innerHTML += `
+<div class="category-tag">
+${cat}
+<button onclick="deleteCategory(${index})" style="width:auto;margin-left:10px;background:red;padding:4px 8px;">X</button>
+</div>
+`;
+
+});
+
+}
+
+function addCategory(){
+
+let cat = document.getElementById("newCategory").value;
+
+if(!cat) return;
+
+categories.push(cat);
+
+document.getElementById("newCategory").value="";
+
+saveData();
+updateCategoryDropdown();
+
+}
+
+function deleteCategory(index){
+
+categories.splice(index,1);
+
+saveData();
+updateCategoryDropdown();
+
+}
+
+function addBudgetCategory(){
+
+let name = document.getElementById("budgetCategoryName").value;
+let amount = parseFloat(document.getElementById("budgetCategoryAmount").value);
+
+if(!name || isNaN(amount)) return;
+
+budgetCategories.push({
+name,
+amount
+});
+
+saveData();
+renderBudgetCategories();
+
+document.getElementById("budgetCategoryName").value="";
+document.getElementById("budgetCategoryAmount").value="";
+
+}
+
+function renderBudgetCategories(){
+
+let div = document.getElementById("budgetCategories");
+
+div.innerHTML="";
+
+budgetCategories.forEach(b=>{
+
+div.innerHTML += `
+<div class="transaction">
+<div>
+<b>${b.name}</b>
+</div>
+
+<div>
+₹${b.amount}
+</div>
+</div>
+`;
+
+});
+
+}
+
+function addTransaction(){
+
+let type = document.getElementById("type").value;
+let title = document.getElementById("title").value;
+let amount = parseFloat(document.getElementById("amount").value);
+let from = document.getElementById("fromAccount").value;
+let to = document.getElementById("toAccount").value;
+let category = document.getElementById("category").value;
+
+if(!title || isNaN(amount)) return;
+
+if(type==="income"){
+
+accounts[from]+=amount;
+
+}
+
+if(type==="expense"){
+
+if(accounts[from]<amount){
+
+alert("Not enough money");
+return;
+
+}
+
+accounts[from]-=amount;
+
+}
+
+if(type==="transfer"){
+
+if(from===to){
+
+alert("Choose different account");
+return;
+
+}
+
+if(accounts[from]<amount){
+
+alert("Not enough balance");
+return;
+
+}
+
+accounts[from]-=amount;
+accounts[to]+=amount;
+
+}
+
+transactions.unshift({
+type,
+title,
+amount,
+from,
+to,
+category,
+date:new Date().toLocaleString()
+});
+
+saveData();
+
+updateUI();
+
+document.getElementById("title").value="";
+document.getElementById("amount").value="";
+
+}
+
+function updateUI(){
+
+let income = 0;
+let expense = 0;
+
+transactions.forEach(t=>{
+
+if(t.type==="income") income += t.amount;
+
+if(t.type==="expense") expense += t.amount;
+
+});
+
+let balance = Object.values(accounts).reduce((a,b)=>a+b,0);
+
+document.getElementById("incomeTotal").innerText = "₹"+income;
+document.getElementById("expenseTotal").innerText = "₹"+expense;
+document.getElementById("balance").innerText = "₹"+balance;
+
+let totalBudget = budgetCategories.reduce((a,b)=>a+b.amount,0);
+
+document.getElementById("budgetLeft").innerText = "₹"+(totalBudget-expense);
+
+document.getElementById("mainAcc").innerText = "₹"+accounts["Main Bank"];
+document.getElementById("saveAcc").innerText = "₹"+accounts["Savings"];
+document.getElementById("cashAcc").innerText = "₹"+accounts["Cash Wallet"];
+
+let history = document.getElementById("history");
+
+history.innerHTML="";
+
+transactions.forEach(t=>{
+
+history.innerHTML += `
+<div class="transaction">
+
+<div>
+<b>${t.title}</b><br>
+<small>${t.category}</small><br>
+<small>${t.date}</small>
+</div>
+
+<div>
+<span class="badge ${t.type}">
+${t.type.toUpperCase()}
+</span>
+<br><br>
+₹${t.amount}
+</div>
+
+</div>
+`;
+
+});
+
+updateChart();
+
+}
+
+function updateChart(){
+
+let expenseData = {};
+
+transactions.forEach(t=>{
+
+if(t.type==="expense"){
+
+if(!expenseData[t.category]){
+expenseData[t.category]=0;
+}
+
+expenseData[t.category]+=t.amount;
+
+}
+
+});
+
+let labels = Object.keys(expenseData);
+let data = Object.values(expenseData);
+
+const ctx = document.getElementById('pieChart');
+
+if(window.myChart){
+window.myChart.destroy();
+}
+
+window.myChart = new Chart(ctx, {
+type:'pie',
+data:{
+labels:labels,
+datasets:[{
+data:data
+}]
+}
+});
+
+}
+
+function sendMessage(){
+
+let input = document.getElementById("chatInput").value;
+
+if(!input) return;
+
+chats.push({
+message:input,
+time:new Date().toLocaleTimeString()
+});
+
+saveData();
+
+renderChats();
+
+document.getElementById("chatInput").value="";
+
+}
+
+function renderChats(){
+
+let box = document.getElementById("chatBox");
+
+box.innerHTML="";
+
+chats.forEach(c=>{
+
+box.innerHTML += `
+<div class="chat-message">
+${c.message}
+<br>
+<small>${c.time}</small>
+</div>
+`;
+
+});
+
+}
+
+updateCategoryDropdown();
+renderBudgetCategories();
+renderChats();
+updateUI();
+
+let deferredPrompt;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+
+e.preventDefault();
+
+deferredPrompt = e;
+
+});
+
+document.getElementById("installBtn").addEventListener("click", async()=>{
+
+if(deferredPrompt){
+
+deferredPrompt.prompt();
+
+await deferredPrompt.userChoice;
+
+deferredPrompt = null;
+
+}else{
+
+alert("Use Chrome Menu > Add To Home Screen");
+
+}
+
+});
+
+</script>
+
+</body>
+</html>
